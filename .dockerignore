@@ -1,0 +1,16 @@
+venv/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+target/
+dbt_packages/
+logs/
+*.log
+.DS_Store
+.vscode/
+.idea/
+README.md
+*.md
+.env
+profiles.yml

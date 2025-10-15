@@ -50,7 +50,7 @@ build_image() {
   aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS --password-stdin 256199385484.dkr.ecr.ap-southeast-1.amazonaws.com
 
 	echo "Upload image to ECR"
-	docker build --platform linux/amd64 -t 256199385484.dkr.ecr.ap-southeast-1.amazonaws.com/dbt:ops -f docker/Dockerfile  --build-arg DBT_ENV_SECRET_GIT_CREDENTIAL=${GITHUB_TOKEN} . && docker push 256199385484.dkr.ecr.ap-southeast-1.amazonaws.com/dbt:ops
+	docker build --platform linux/amd64 -t 256199385484.dkr.ecr.ap-southeast-1.amazonaws.com/dbt:medallion-postgres -f docker/Dockerfile  --build-arg DBT_ENV_SECRET_GIT_CREDENTIAL=${GITHUB_TOKEN} . && docker push 256199385484.dkr.ecr.ap-southeast-1.amazonaws.com/dbt:medallion-postgres
 
   changes_in_model
 
