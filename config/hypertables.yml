@@ -1,0 +1,71 @@
+version: 1.0
+description: "Version-controlled configuration for TimescaleDB hypertables and retention policies"
+
+hypertables:
+  - schema: issue_resolution
+    table: issue_detail
+    time_column: created_at
+    chunk_interval: "1 day"
+    description: "Issue tracking details with time-series data"
+    primary_key:
+      - _id
+      - created_at
+    created_date: "2025-01-15"
+    owner: data-team
+    active: true 
+    # Retention policy configuration
+    retention:
+      enabled: true
+      interval: "15 days"  # Keep data for 90 days
+      schedule_interval: "1 day"  # Check daily
+      description: "Retain issue data for 15 days"
+    
+
+  # Example: High-volume events with aggressive retention
+  # - schema: analytics
+  #   table: events
+  #   time_column: event_timestamp
+  #   chunk_interval: "1 hour"
+  #   description: "Real-time event tracking"
+  #   primary_key:
+  #     - event_id
+  #     - event_timestamp
+  #   created_date: "2025-02-01"
+  #   owner: analytics-team
+  #   active: true
+  #   
+  #   retention:
+  #     enabled: true
+  #     interval: "30 days"  # Keep for 30 days only
+  #     schedule_interval: "1 hour"
+  #     description: "Short-term event storage"
+  #   
+  #   compression:
+  #     enabled: true
+  #     after: "1 day"
+  #     orderby: "event_timestamp DESC"
+  #     description: "Aggressive compression for high volume"
+  
+  # Example: Long-term storage without retention
+  # - schema: public
+  #   table: customer_orders
+  #   time_column: order_date
+  #   chunk_interval: "7 days"
+  #   description: "Customer order history"
+  #   primary_key:
+  #     - order_id
+  #     - order_date
+  #   created_date: "2025-03-10"
+  #   owner: product-team
+  #   active: true
+  #   
+  #   retention:
+  #     enabled: false  # Keep all data forever
+  #   
+  #   compression:
+  #     enabled: true
+  #     after: "30 days"
+  #     orderby: "order_date DESC"
+  #     description: "Compress historical orders"
+
+

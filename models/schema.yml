@@ -1,0 +1,115 @@
+version: 2
+
+# Source definitions for raw data schemas
+sources:
+  - name: bazaar_catalog
+    description: "Raw product catalog schema"
+    database: mydb
+    schema: bazaar_catalog
+    tables:
+      - name: product
+      
+      - name: category
+      
+      - name: category_product
+      
+      - name: category_hierarchy
+      
+      - name: brand
+  
+  - name: bazaar_order
+    description: "Raw order data schema"
+    database: mydb
+    schema: bazaar_order
+    tables:
+      - name: order
+      - name: order_item
+      - name: order_customer
+      - name: order_pricing_breakdown
+
+  - name: bazaar_payment
+    description: "bazaar_payment"
+    database: mydb
+    schema: bazaar_payment
+    tables:
+      - name: payment
+      - name: payment_breakdown
+    
+  
+  - name: issue_resolution
+
+    database: mydb
+    schema: issue_resolution
+    tables:
+      - name: issue_detail
+      - name: issue
+
+  - name: bazaar_zone
+    database: mydb
+    schema: bazaar_zone
+    tables:
+      - name: zone
+
+  - name: bazaar_customer
+    description: "Customer and store data schema"
+    database: mydb
+    schema: bazaar_customer
+    tables:
+      - name: store
+        description: "Store information"
+        columns:
+          - name: store_id
+            description: "Store identifier"
+          - name: store_phone_number
+            description: "Store phone number"
+          - name: store_owner_name
+            description: "Store owner name"
+          - name: organization_id
+            description: "Organization identifier"
+
+  - name: bazaar_fulfilment
+    description: "Fulfillment and delivery tracking schema"
+    database: mydb
+    schema: bazaar_fulfilment
+    tables:
+      - name: plan_tour_order
+        description: "Planned delivery tour orders"
+        columns:
+          - name: id
+            description: "Primary key"
+          - name: order_number
+            description: "Order number reference"
+          - name: plan_tour_id
+            description: "Foreign key to plan_tour"
+          - name: order_status
+            description: "Order delivery status"
+          - name: fulfillment_status
+            description: "Fulfillment status"
+          - name: estimated_arrival_time
+            description: "Estimated delivery time"
+          - name: created_at
+            description: "Record creation timestamp"
+          - name: updated_at
+            description: "Record update timestamp"
+      
+      - name: plan_tour
+        description: "Planned delivery tours"
+        columns:
+          - name: id
+            description: "Primary key"
+          - name: tour_status
+            description: "Status of the delivery tour"
+          - name: created_at
+            description: "Tour creation timestamp"
+
+models:
+  - name: product_catalog
+    description: "Product Catalog"
+    config:
+      schema: bazaar_catalog
+      database: mydb
+  - name: customer_order_details
+    description: "Comprehensive customer order details for WhatsApp bot integration"
+    config:
+      schema: bazaar_order
+      database: mydb

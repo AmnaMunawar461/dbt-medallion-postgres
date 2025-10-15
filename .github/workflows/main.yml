@@ -1,0 +1,10 @@
+name: date_warehouse CI
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  call-reusable-deploy:
+    uses: bazaartechnologies/bazaar-cicd/.github/workflows/dbt_ci_workflow.yml@master
+  

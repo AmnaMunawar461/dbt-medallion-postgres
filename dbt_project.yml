@@ -1,0 +1,39 @@
+name: 'dbt_medallion_postgres'
+version: '1.0.0'
+config-version: 2
+
+# This setting configures which "profile" dbt uses for this project.
+profile: 'postgres'
+
+# These configurations specify where dbt should look for different types of files.
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["data"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Configuring models
+models:
+  dbt_medallion_postgres:
+ 
+    # Gold layer - business-level aggregates
+    gold:
+      +materialized: table
+      +schema: gold
+      +tags: ['gold']
+
+# Configuring seeds
+seeds:
+  dbt_medallion_postgres:
+    +schema: seeds
+
+# Configuring snapshots
+snapshots:
+  dbt_medallion_postgres:
+    +target_schema: snapshots
+
