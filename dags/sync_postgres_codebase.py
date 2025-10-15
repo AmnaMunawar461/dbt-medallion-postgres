@@ -48,57 +48,72 @@ def log_dag_run_conf(**context):
     """Log the DAG run configuration for debugging"""
     dag_run = context['dag_run']
     conf = dag_run.conf or {}
+    params = context.get('params', {})
     
     print("=" * 50)
     print("DAG RUN CONFIGURATION:")
     print(f"DAG Run ID: {dag_run.run_id}")
     print(f"Execution Date: {dag_run.execution_date}")
-
     
-    # Extract specific parameters
-    model_name = conf.get('model', 'customer_order_details')
-
+    # Extract specific parameters from conf or params
+    model_name = conf.get('model') or params.get('model_name', 'customer_order_details')
+    
     print(f"Model Name: {model_name}")
-    return conf
+    print("=" * 50)
+    
+    return {
+        'model_name': model_name,
+        'conf': conf
+    }
 
 timescale_cnpg_db_host = Variable.get("timescale-cnpg-host")
 timescale_cnpg_db_user = Variable.get("timescale-cnpg-user")
 timescale_cnpg_db_password = Variable.get("timescale-cnpg-password")
 
-with DAG("sync_postgres_codebase", default_args=default_args,
-         schedule_interval=None, concurrency=1,  params=dag_params,
-         max_active_runs=1, catchup=False
-         ) as dag:
+with DAG(
+    "sync_postgres_codebase",
+    default_args=default_args,
+    schedule_interval=None,
+    concurrency=1,
+    params=dag_params,
+    max_active_runs=1,
+    catchup=False
+) as dag:
     start = DummyOperator(
         task_id='start',
-        dag=dag)
+        dag=dag
+    )
     
     # Debug task to log received parameters
     log_parameters = PythonOperator(
         task_id='log_parameters',
         python_callable=log_dag_run_conf,
+        provide_context=True,
         dag=dag
     )
     sync_postgres_codebase = genericEksPodOperatorTasks(
-        task_id=f"{params.model_name}",
-        pod_name=f"{params.model_name}",
+        task_id="sync_postgres_codebase",
+        pod_name="sync_postgres_codebase_{{ params.model_name }}",
         cmd=["make", "run-command",
              f"dag_name={dag.dag_id}",
              "model={{ params.model_name }}",
              "project=projects/timescale",
-
            ],
-        env_vars={"PROFILE": "timescale-cnpg", "timescale_cnpg_db_host": timescale_cnpg_db_host,
-                  "timescale_cnpg_db_user": timescale_cnpg_db_user, "timescale_cnpg_db_password": timescale_cnpg_db_password},
+        env_vars={
+            "PROFILE": "timescale-cnpg",
+            "timescale_cnpg_db_host": timescale_cnpg_db_host,
+            "timescale_cnpg_db_user": timescale_cnpg_db_user,
+            "timescale_cnpg_db_password": timescale_cnpg_db_password
+        },
         task_fail_slack_alert=None,
         labels={"realtime": "customer_whatsapp_order"},
         trigger_rule=None,
         node_selector={"domain": "bots"},
- 
     )
     end = DummyOperator(
         task_id='end',
         dag=dag
     )
-
-start >> log_parameters >> sync_postgres_codebase >> end
+    
+    # Set task dependencies
+    start >> log_parameters >> sync_postgres_codebase >> end

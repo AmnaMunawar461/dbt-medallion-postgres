@@ -95,11 +95,23 @@ def create_hypertable(**context):
     
     try:
         postgres_hook.run(sql)
-        print(f"✅ Successfully created/verified hypertable: {full_table}")
+        print(f"[SUCCESS] Successfully created/verified hypertable: {full_table}")
         
         # Apply retention policy if configured
         if config.get('retention', {}).get('enabled', False):
             apply_retention_policy(postgres_hook, config)
+        else:
+            # Remove retention policy if disabled
+            remove_retention_policy(postgres_hook, config)
+        
+        # Apply compression policy if configured
+        if config.get('compression', {}).get('enabled', False):
+            apply_compression_policy(postgres_hook, config)
+        else:
+            print(f"  [INFO] Compression disabled for {full_table}")
+        
+        # Optional: Log to tracking table for audit
+        log_to_tracking_table(postgres_hook, config, context)
         
         return {
             'status': 'success',
@@ -107,7 +119,7 @@ def create_hypertable(**context):
             'config': config
         }
     except Exception as e:
-        print(f"❌ Error creating hypertable {full_table}: {str(e)}")
+        print(f"[ERROR] Error creating hypertable {full_table}: {str(e)}")
         raise
 
 def apply_retention_policy(postgres_hook, config):
@@ -115,7 +127,7 @@ def apply_retention_policy(postgres_hook, config):
     full_table = f"{config['schema']}.{config['table']}"
     retention_config = config['retention']
     
-    print(f"📅 Applying retention policy to {full_table}")
+    print(f"[RETENTION] Applying retention policy to {full_table}")
     print(f"   Interval: {retention_config['interval']}")
     print(f"   Schedule: {retention_config.get('schedule_interval', 'default')}")
     
@@ -138,10 +150,88 @@ def apply_retention_policy(postgres_hook, config):
     
     try:
         postgres_hook.run(retention_sql)
-        print(f"✅ Retention policy applied: Drop data older than {retention_config['interval']}")
+        print(f"[SUCCESS] Retention policy applied: Drop data older than {retention_config['interval']}")
     except Exception as e:
-        print(f"❌ Error applying retention policy: {str(e)}")
+        print(f"[ERROR] Error applying retention policy: {str(e)}")
         raise
+
+def remove_retention_policy(postgres_hook, config):
+    """Remove retention policy from hypertable if it was previously enabled"""
+    full_table = f"{config['schema']}.{config['table']}"
+    
+    print(f"[INFO] Checking if retention policy needs to be removed from {full_table}")
+    
+    remove_sql = f"""
+        -- Remove retention policy if exists
+        SELECT remove_retention_policy('{full_table}', if_exists => TRUE);
+    """
+    
+    try:
+        postgres_hook.run(remove_sql)
+        print(f"[SUCCESS] Retention policy removed or was not present for {full_table}")
+    except Exception as e:
+        print(f"[WARNING] Could not remove retention policy: {str(e)}")
+        # Don't raise - it's okay if policy doesn't exist
+
+
+def apply_compression_policy(postgres_hook, config):
+    """Apply compression policy to hypertable for space optimization"""
+    full_table = f"{config['schema']}.{config['table']}"
+    compression_config = config['compression']
+    
+    print(f"[COMPRESSION] Applying compression policy to {full_table}")
+    print(f"   Compress after: {compression_config['after']}")
+    
+    compression_sql = f"""
+        -- Add compression policy
+        SELECT add_compression_policy(
+            '{full_table}',
+            INTERVAL '{compression_config['after']}'
+            , if_not_exists => TRUE
+        );
+    """
+    
+    try:
+        postgres_hook.run(compression_sql)
+        print(f"[SUCCESS] Compression policy applied: Compress chunks older than {compression_config['after']}")
+    except Exception as e:
+        print(f"[ERROR] Error applying compression policy: {str(e)}")
+        raise
+
+
+def log_to_tracking_table(postgres_hook, config, context):
+    """Log hypertable creation to audit tracking table"""
+    full_table = f"{config['schema']}.{config['table']}"
+    
+    print(f"[AUDIT] Logging hypertable creation to tracking table for {full_table}")
+    
+    # This is optional - only log if tracking table exists
+    tracking_sql = f"""
+        -- Create tracking table if not exists
+        CREATE TABLE IF NOT EXISTS public.hypertable_audit_log (
+            id SERIAL PRIMARY KEY,
+            schema_name TEXT NOT NULL,
+            table_name TEXT NOT NULL,
+            action TEXT NOT NULL,
+            config JSONB,
+            created_at TIMESTAMP DEFAULT NOW(),
+            created_by TEXT DEFAULT CURRENT_USER
+        );
+        
+        -- Insert audit record
+        INSERT INTO public.hypertable_audit_log 
+            (schema_name, table_name, action, config)
+        VALUES 
+            ('{config['schema']}', '{config['table']}', 'CREATE_OR_UPDATE', '{str(config)}'::jsonb);
+    """
+    
+    try:
+        postgres_hook.run(tracking_sql)
+        print(f"[SUCCESS] Audit log created for {full_table}")
+    except Exception as e:
+        print(f"[WARNING] Could not create audit log: {str(e)}")
+        # Don't raise - audit logging is optional
+
 
 def validate_config():
     """Validate hypertable configuration before creating"""
@@ -156,7 +246,7 @@ def validate_config():
             if field not in config:
                 raise ValueError(f"Missing required field '{field}' in config for {config.get('table', 'unknown')}")
     
-    print("✅ All configurations validated successfully")
+    print("[SUCCESS] All configurations validated successfully")
     return hypertables
 
 default_args = {
