@@ -5,4 +5,3 @@ on:
 jobs:
   call-reusable-deploy:
     uses: bazaartechnologies/bazaar-cicd/.github/workflows/dbt_medallion_postgres_workflow.yml@master
-  
