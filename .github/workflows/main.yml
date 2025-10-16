@@ -1,7 +1,9 @@
 name: dbt medallion postgres CI
+
 on:
   push:
     branches: [master]
+
 jobs:
   call-reusable-deploy:
-    uses: bazaartechnologies/bazaar-cicd/.github/workflows/dbt_medallion_postgres_workflow.yml@master
+    uses: bazaartechnologies/bazaar-cicd/.github/workflows/dbt_ci_workflow.yml@master
